@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Muallimi Soniy</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e3b34;--card:#f7f1df;--ink:#14332d;--gold:#e0b34a;--soft:#a9c9bd;--red:#b33a2b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:#fff;font:500 16px Nunito,sans-serif;padding:18px 14px 90px}
+h1{font-size:22px;margin-bottom:6px}p{color:var(--soft);margin-bottom:14px}
+.ar{font-family:Amiri,serif;direction:rtl;line-height:1.8}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;direction:rtl}
+button{font:inherit;border:0;border-radius:12px;background:var(--card);color:var(--ink);padding:10px;cursor:pointer}
+.grid b{display:block;font:700 34px/1.6 Amiri,serif}.grid small{font-size:11px}
+.done{box-shadow:inset 0 -4px var(--gold)}
+.wide{width:100%;margin-top:10px;background:var(--gold);font-weight:800}
+.box{background:var(--card);color:var(--ink);border-radius:16px;padding:14px;margin-bottom:10px;text-align:center}
+.big{font-size:90px}
+.row{display:flex;direction:rtl;gap:6px}.row .box{flex:1;padding:8px 4px}
+.row .ar{font-size:34px}.row small{display:block;font-size:11px}
+mark{background:none;color:var(--red)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#082a25;padding:8px;gap:6px}
+nav button{flex:1;background:none;color:var(--soft)}nav .on{color:var(--gold);font-weight:800}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav></nav>
+<script>
+// harf | nomi | boshida | o'rtasida | oxirida
+const L=`ا|Alif|أَسَد|بَاب|عَصَا
+ب|Ba|بَاب|جَبَل|كَلْب
+ت|Ta|تِين|كِتَاب|بَيْت
+ث|Sa|ثَوْب|مَثَل|ثُلُث
+ج|Jim|جَمَل|رَجُل|ثَلْج
+ح|Ha|حَرْف|بَحْر|مِلْح
+خ|Xo|خُبْز|نَخْل|بَطِّيخ
+د|Dal|دَار|مَدِينَة|وَلَد
+ذ|Zal|ذَهَب|جِذْع|لَذِيذ
+ر|Ro|رَأْس|مَرْكَب|قَمَر
+ز|Zay|زَيْت|مَنْزِل|خُبْز
+س|Sin|سَمَك|مَسْجِد|شَمْس
+ش|Shin|شَمْس|مِشْط|عُشّ
+ص|Sod|صَبْر|بَصَل|قَمِيص
+ض|Dod|ضَوْء|خُضَر|بَيْض
+ط|To|طِفْل|مَطَر|خَطّ
+ظ|Zo|ظَهْر|نَظَر|حِفْظ
+ع|Ayn|عَيْن|مَعْهَد|سَمْع
+غ|G‘ayn|غُصْن|صَغِير|صَمْغ
+ف|Fa|فَم|سَفَر|أَنْف
+ق|Qof|قَلَم|بَقَرَة|طَرِيق
+ك|Kof|كِتَاب|مَكْتَب|مَلِك
+ل|Lam|لَبَن|قَلَم|جَبَل
+م|Mim|مَسْجِد|قَمَر|قَلَم
+ن|Nun|نَجْم|عِنَب|لَبَن
+ه|Hā|هِلَال|نَهْر|وَجْه
+و|Vov|وَرْد|نَوْم|دَلْو
+ي|Ya|يَد|بَيْت|كُرْسِيّ`.split('\n').map(s=>s.split('|'));
+const NC='ادذرزو', T='ـ', POS=['Boshida','O‘rtasida','Oxirida'];
+const form=(c,i)=>NC.includes(c)?(i?T+c:c):[c+T,T+c+T,T+c][i];
+let S={done:[],score:0,streak:0,day:''};
+try{S={...S,...JSON.parse(localStorage.ms||'{}')}}catch(e){}
+const save=()=>{try{localStorage.ms=JSON.stringify(S)}catch(e){}};
+const today=new Date().toDateString(), yest=new Date(Date.now()-864e5).toDateString();
+if(S.day!==today){S.streak=S.day===yest?S.streak+1:1;S.day=today;save()}
+
+function say(t){
+  const fall=()=>{const u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';u.rate=.8;window.speechSynthesis&&speechSynthesis.speak(u)};
+  new Audio('/api/tts?voice=ar-SA-HamedNeural&text='+encodeURIComponent(t)).play().catch(fall);
+}
+const app=document.getElementById('app');
+const user=window.Telegram?.WebApp?.initDataUnsafe?.user;
+window.Telegram?.WebApp?.expand();
+
+function home(){
+  app.innerHTML=`<h1 id="hi"></h1><p>Muallimi Soniy bilan arab harflarini o‘rganamiz.</p>
+  <div class="box"><div class="ar big">ا ب ت</div>${S.done.length} / 28 harf · ${S.streak} kun ketma-ket</div>
+  <button class="wide" onclick="go(1)">Darsni boshlash</button>`;
+  document.getElementById('hi').textContent='Assalomu alaykum, '+(user?.first_name||'do‘stim')+'!';
+}
+function letters(){
+  app.innerHTML=`<h1>Alifbo</h1><p>O‘ngdan chapga. Harfni bosing.</p><div class="grid">${L.map((l,i)=>`<button class="${S.done.includes(i)?'done':''}" onclick="letter(${i})"><b>${l[0]}</b><small>${l[1]}</small></button>`).join('')}</div>`;
+}
+function letter(i){
+  const [c,n,...w]=L[i];
+  if(!S.done.includes(i)){S.done.push(i);save()}
+  app.innerHTML=`<div class="box"><div class="ar big">${c}</div><b>${n}</b></div>
+  <div class="row">${w.map((x,p)=>`<div class="box" onclick="say('${x}')"><small>${POS[p]}</small><div class="ar">${form(c,p)}</div><div class="ar">${x}</div>🔊</div>`).join('')}</div>
+  ${NC.includes(c)?`<p>Bu harf o‘zidan keyingi harfga <mark>ulanmaydi</mark>.</p>`:''}
+  <p>Harakatlar (bosing):</p><div class="row">${[['\u064E','fatha'],['\u0650','kasra'],['\u064F','damma']].map(([h,m])=>{const s=(c==='ا'?'أ':c)+h;return `<div class="box" onclick="say('${s}')"><div class="ar">${s}</div><small>${m}</small></div>`}).join('')}</div>
+  <button class="wide" onclick="letter(${(i+1)%28})">Keyingi harf</button>`;
+  scrollTo(0,0);
+}
+const rnd=n=>Math.random()*n|0;
+function quiz(){
+  let i;do{i=rnd(28)}while(NC.includes(L[i][0]));
+  const p=rnd(3), c=L[i][0];
+  app.innerHTML=`<h1>Test</h1><p>Bu shakl so‘zning qayerida yoziladi? Ball: ${S.score}</p>
+  <div class="box"><div class="ar big">${form(c,p)}</div>${L[i][1]}</div>
+  ${POS.map((t,k)=>`<button class="wide" onclick="check(this,${k===p})">${t}</button>`).join('')}`;
+}
+function check(b,ok){
+  document.querySelectorAll('.wide').forEach(x=>x.disabled=true);
+  b.textContent=ok?'To‘g‘ri ✅':'Noto‘g‘ri ❌';
+  if(ok){S.score++;save()}
+  setTimeout(()=>{if(b.isConnected)quiz()},1100);
+}
+const pages=[['Asosiy',home],['Harflar',letters],['Test',quiz]];
+function go(k){
+  document.querySelector('nav').innerHTML=pages.map((x,j)=>`<button class="${j===k?'on':''}" onclick="go(${j})">${x[0]}</button>`).join('');
+  pages[k][1]();scrollTo(0,0);
+}
+go(0);
+</script>
+</body>
+</html>
